@@ -14,7 +14,7 @@ h1{font-size:20px;margin:4px 0 10px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 button{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:8px 12px}
 button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:#dc2626}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mu{color:var(--mu);font-size:13px}b.big{display:block;font-size:18px}
@@ -37,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:3px 2px;t
 <form id="lg" class="hide"><label>E-mail<input id="le" type="email" autocomplete="username" required></label><label>Hasło<input id="lp" type="password" autocomplete="current-password" required></label><button class="p" type="submit">Zaloguj</button></form>
 <form id="nm" class="hide"><label>Osoba 1<input id="na"></label><label>Osoba 2<input id="nb"></label><button class="p" type="submit">Zapisz imiona</button></form>
 <div class="bar"><button id="pv">‹</button><b id="mo"></b><button id="nx">›</button></div>
-<div class="tabs"><button data-t="s" class="on">Podsumowanie</button><button data-t="e">Wydatki</button><button data-t="i">Dochody</button></div>
+<div class="tabs"><button data-t="s" class="on">Podsumowanie</button><button data-t="e">Wydatki</button><button data-t="i">Dochody</button><button data-t="h">Historia</button></div>
 
 <section id="ts"></section>
 <section id="tf" class="hide">
@@ -51,6 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:3px 2px;t
 <label>Wysokość raty (zł)<input id="mp" type="number" step="0.01" inputmode="decimal"></label>
 <label>Oprocentowanie (% rocznie)<input id="mrt" type="number" step="0.01" inputmode="decimal"></label>
 <div class="row"><button type="button" id="mcn">Anuluj</button><button class="p" type="submit">Zapisz</button></div></form>
+<form id="uf" class="hide"><b id="ut"></b><div id="ui" style="display:grid;gap:8px"></div><div class="row"><button type="button" id="ucn">Anuluj</button><button class="p" type="submit">Zapisz aktualizację</button></div></form>
 </section>
 
 <section id="te" class="hide">
@@ -58,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:3px 2px;t
 <form id="f" class="hide">
 <label>Nazwa<input id="fn" required placeholder="np. Czynsz, Rata kredytu, IKE"></label>
 <label>Kwota (zł)<input id="fa" type="number" step="0.01" min="0" required inputmode="decimal"></label>
-<label>Kategoria<select id="fk"><option>Rachunki</option><option>Kredyt</option><option>Zakupy</option><option>IKE</option><option>IKZE</option><option>Oszczędności</option><option>Inne</option></select></label>
+<label>Kategoria<select id="fk"><option>Rachunki</option><option>Kredyt</option><option>Zakupy</option><option>IKE</option><option>IKZE</option><option>Oszczędności</option><option>Inwestycje</option><option>Inne</option></select></label>
 <label>Podział kosztu<select id="fs"></select></label>
 <label>Kto płaci z konta (przelewa odbiorcy)<select id="fp"></select></label>
 <label>Komu / gdzie przelać<input id="ft" placeholder="np. Bank, Tauron, Biedronka"></label>
@@ -71,6 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:3px 2px;t
 <div id="list"></div>
 </section>
 
+<section id="th" class="hide"></section>
 <section id="ti" class="hide">
 <form id="iform"><div class="mu" id="inote"></div>
 <label id="la">Zarobki<input id="ia" type="number" step="0.01" min="0" inputmode="decimal"></label>
@@ -81,25 +83,94 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:3px 2px;t
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let db=null,items=[],accts=[],mort=null,accId=null,incs={},names={a:"Kacper",b:"Kinga"},ym=new Date().toISOString().slice(0,7),editId=null,tab="s";
+let db=null,items=[],accts=[],mort=null,accId=null,hist={},ov="",incs={},names={a:"Kacper",b:"Kinga"},ym=new Date().toISOString().slice(0,7),editId=null,tab="s";
 const fmt=n=>(Math.round(n*100)/100).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł";
 const MN=["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
-const CATS=["Rachunki","Kredyt","Zakupy","IKE","IKZE","Oszczędności","Inne"];
+const CATS=["Rachunki","Kredyt","Zakupy","IKE","IKZE","Oszczędności","Inwestycje","Inne"];
 function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
-const pn=k=>k==="j"?"Wspólne ING":names[k];
+const pn=k=>k==="j"?"Wspólne ING":k==="x"?"Wspólne XTB":names[k];
+const po=k=>k==="j"?"Wspólne":names[k];
+const NADPLATA_OD=15,SAV=["IKE","IKZE","Oszczędności","Inwestycje"];
+const MS=["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];
+const COL=["#2563eb","#f59e0b","#16a34a","#dc2626","#8b5cf6","#0891b2","#db2777","#65a30d"];
+const ml=m=>MS[+m.slice(5)-1]+" "+m.slice(2,4),mlong=m=>MN[+m.slice(5)-1]+" "+m.slice(0,4);
+function addM(m,d){const[y,o]=m.split("-").map(Number),t=y*12+o-1+d;return Math.floor(t/12)+"-"+String(t%12+1).padStart(2,"0")}
+function sv(t,a,x){const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e}
+function legend(series){const d=el("div");d.style.cssText="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px";series.forEach(s=>{const e=el("span","mu","● "+s.label);e.style.color=s.color;d.append(e)});return d}
+function pie(data){const w=el("div"),tot=data.reduce((s,d)=>s+d.value,0);
+ if(!tot){w.append(el("div","mu","Brak danych."));return w}
+ const svg=sv("svg",{viewBox:"-1 -1 2 2",width:"150",height:"150"});svg.style.cssText="display:block;margin:0 auto 8px;transform:rotate(-90deg)";
+ let a0=0;
+ data.forEach((d,i)=>{const f=d.value/tot,a1=a0+f*2*Math.PI,c=COL[i%COL.length];
+  if(f>=.9999)svg.append(sv("circle",{cx:0,cy:0,r:1,fill:c}));
+  else svg.append(sv("path",{d:"M0 0L"+Math.cos(a0)+" "+Math.sin(a0)+"A1 1 0 "+(f>.5?1:0)+" 1 "+Math.cos(a1)+" "+Math.sin(a1)+"Z",fill:c}));
+  a0=a1});
+ w.append(svg);
+ data.forEach((d,i)=>{const r=el("div","row"),l=el("span"),dot=el("span","","● ");dot.style.color=COL[i%COL.length];l.append(dot,document.createTextNode(d.label));r.append(l,el("span","",fmt(d.value)+" ("+Math.round(d.value/tot*100)+"%)"));w.append(r)});
+ return w}
+function barChart(labels,series){const W=320,H=150,P=22,n=labels.length,all=series.flatMap(s=>s.values),mx=Math.max(0,...all),mn=Math.min(0,...all),rg=(mx-mn)||1,y=v=>8+(H-8-P)*(mx-v)/rg;
+ const svg=sv("svg",{viewBox:"0 0 "+W+" "+H,width:"100%"});svg.style.display="block";
+ svg.append(sv("line",{x1:0,x2:W,y1:y(0),y2:y(0),stroke:"currentColor","stroke-opacity":".3"}));
+ const gw=W/n,bw=Math.max(3,Math.min(26,(gw-6)/series.length));
+ series.forEach((s,j)=>s.values.forEach((v,i)=>{const x=i*gw+(gw-bw*series.length)/2+j*bw,y0=y(0),y1=y(v);svg.append(sv("rect",{x:x,y:Math.min(y0,y1),width:bw-1,height:Math.max(1,Math.abs(y1-y0)),fill:s.color}))}));
+ labels.forEach((t,i)=>svg.append(sv("text",{x:i*gw+gw/2,y:H-7,"text-anchor":"middle","font-size":"10",fill:"currentColor"},t)));
+ const w=el("div");w.append(svg,el("div","mu","Zakres: "+fmt(mn)+" – "+fmt(mx)),legend(series));return w}
+function lineChart(labels,series){const W=320,H=170,T=10,B=22,L=6,n=labels.length,all=series.flatMap(s=>s.values.filter(v=>v!=null)),mx=Math.max(0,...all),mn=Math.min(0,...all),rg=(mx-mn)||1,x=i=>n>1?L+(W-2*L)*i/(n-1):W/2,y=v=>T+(H-T-B)*(mx-v)/rg;
+ const svg=sv("svg",{viewBox:"0 0 "+W+" "+H,width:"100%"});svg.style.display="block";
+ svg.append(sv("line",{x1:0,x2:W,y1:y(0),y2:y(0),stroke:"currentColor","stroke-opacity":".25"}));
+ series.forEach(s=>{const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);
+  if(pts.length>1)svg.append(sv("polyline",{points:pts.map(q=>q.join(",")).join(" "),fill:"none",stroke:s.color,"stroke-width":"2"}));
+  pts.forEach(q=>svg.append(sv("circle",{cx:q[0],cy:q[1],r:"2.5",fill:s.color})))});
+ new Set([0,n-1]).forEach(i=>svg.append(sv("text",{x:x(i),y:H-6,"text-anchor":i?"end":"start","font-size":"10",fill:"currentColor"},labels[i])));
+ const w=el("div");w.append(svg,el("div","mu","Zakres: "+fmt(mn)+" – "+fmt(mx)),legend(series));return w}
+function ovCalc(M,x,box){box.textContent="";if(!(x>0))return;
+ const cap=+M.capital,pmt=+M.pmt,rem=+M.rem;
+ if(x>=cap){box.append(el("div","mu","Nadpłata pokrywa cały kapitał — kredyt zostałby spłacony."));return}
+ const nc=cap-x,np=pmt*nc/cap,sav=(pmt-np)*rem-x;
+ [["Nowy kapitał do spłaty",fmt(nc)+" (−"+fmt(x)+")"],["Nowa rata",fmt(np)+" (−"+fmt(pmt-np)+")"],["Szac. oszczędność na odsetkach",fmt(sav)]].forEach(([a,b])=>{const r=el("div","row");r.append(el("span","mu",a),el("b","",b));box.append(r)});
+ box.append(el("div","mu","Założenia: raty równe, ten sam okres i oprocentowanie. Wynik orientacyjny — sprawdź w banku."));
+ const ap=el("button","","Zastosuj do danych kredytu");ap.style.marginTop="6px";
+ ap.onclick=()=>{if(ap.dataset.s!=="1"){ap.dataset.s="1";ap.textContent="Na pewno? Kliknij ponownie";return}
+  if(!db)return;db.doc("meta/mortgage").set(Object.assign({},M,{capital:Math.round(nc*100)/100,pmt:Math.round(np*100)/100})).then(()=>{ov=""}).catch(er=>$("st").textContent="Błąd zapisu: "+(er.message||er.code))};
+ box.append(ap)}
+function openUpd(){$("uf").classList.remove("hide");$("ut").textContent="Aktualizacja sald za "+mlong(ym);const I=$("ui");I.textContent="";
+ accts.slice().sort((x,y)=>(x.owner+x.type+x.name).localeCompare(y.owner+y.type+y.name)).forEach(x=>{const l=el("label","",x.name+" ("+x.type+", "+po(x.owner)+")"),i=el("input");i.type="number";i.step="0.01";i.inputMode="decimal";i.dataset.id=x.id;i.value=x.balance;l.append(i);I.append(l)});
+ if(!accts.length)I.append(el("div","mu","Najpierw dodaj konta."));$("uf").scrollIntoView()}
+$("ucn").onclick=()=>$("uf").classList.add("hide");
+$("uf").onsubmit=e=>{e.preventDefault();if(!db||!accts.length)return;
+ const snap={},ps=[],d=new Date().toISOString().slice(0,10);
+ $("ui").querySelectorAll("input").forEach(i=>{const x=accts.find(a=>a.id===i.dataset.id),b=parseFloat(i.value)||0;if(!x)return;snap[x.id]={name:x.name,type:x.type,owner:x.owner,balance:b};ps.push(db.doc("accounts/"+x.id).update({balance:b,upd:d}))});
+ ps.push(db.doc("history/"+ym).set({accounts:snap}));
+ Promise.all(ps).then(()=>$("uf").classList.add("hide")).catch(er=>$("st").textContent="Błąd zapisu: "+(er.message||er.code))};
+function renderHist(){const T=$("th");T.textContent="";
+ const ms=Object.keys(hist).sort().slice(-24);
+ if(!ms.length){T.append(el("p","mu","Brak historii. Zrób pierwszą aktualizację sald: Podsumowanie → Oszczędności → Aktualizuj salda."));return}
+ const O=ms.map(m=>{const o={a:0,b:0,j:0,t:0};Object.values(hist[m].accounts||{}).forEach(x=>{const b=+x.balance||0;o[x.owner]=(o[x.owner]||0)+b;o.t+=b});return o});
+ T.append(el("h2","","Saldo oszczędności w czasie"));
+ const b1=el("div","box");b1.append(lineChart(ms.map(ml),[{label:"Razem",color:COL[0],values:O.map(o=>o.t)},{label:names.a,color:COL[1],values:O.map(o=>o.a)},{label:names.b,color:COL[2],values:O.map(o=>o.b)},{label:"Wspólne",color:COL[3],values:O.map(o=>o.j)}]));T.append(b1);
+ const dep=m=>items.filter(i=>SAV.includes(i.cat)&&(!i.month||i.month===m)&&(i.paid||{})[m]).reduce((s,i)=>s+i.amount,0);
+ const rows=ms.map((m,i)=>{const d=dep(m),ch=i?O[i].t-O[i-1].t:null;return{m:m,bal:O[i].t,d:d,rev:ch==null?null:ch-d}});
+ T.append(el("h2","","Wpłacono a przychód"));
+ const b2=el("div","box");b2.append(barChart(ms.map(ml),[{label:"Wpłacono",color:COL[0],values:rows.map(r=>r.d)},{label:"Przychód",color:COL[2],values:rows.map(r=>r.rev||0)}]));
+ const sumRev=rows.reduce((s,r)=>s+(r.rev||0),0);
+ b2.append(el("div","","Łączny przychód w okresie: "+fmt(sumRev)));
+ b2.append(el("div","mu","Wpłacono = suma wydatków z kategorii IKE, IKZE, Oszczędności i Inwestycje odhaczonych jako zapłacone w danym miesiącu. Przychód = zmiana salda względem poprzedniego zapisu minus wpłaty (odsetki, zysk lub strata). Wpłaty i wypłaty poza aplikacją zafałszują wynik."));T.append(b2);
+ const tb=el("table"),hd=el("tr");["Miesiąc","Saldo","Wpłacono","Przychód"].forEach(x=>hd.append(el("th","",x)));tb.append(hd);
+ rows.slice().reverse().forEach(r=>{const tr=el("tr");tr.append(el("td","",ml(r.m)),el("td","",fmt(r.bal)),el("td","",fmt(r.d)),el("td","",r.rev==null?"—":fmt(r.rev)));tb.append(tr)});
+ const b3=el("div","box");b3.style.overflowX="auto";b3.append(tb);T.append(b3)}
 function shift(d){let[y,m]=ym.split("-").map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}ym=y+"-"+String(m).padStart(2,"0");render()}
 function visible(){return items.filter(i=>!i.month||i.month===ym).sort((a,b)=>(a.day||99)-(b.day||99))}
 function income(){const ks=Object.keys(incs).filter(k=>k<=ym).sort();const k=ks.length?ks[ks.length-1]:null;return{a:k?+incs[k].a||0:0,b:k?+incs[k].b||0:0,from:k}}
 function calc(){
  const inc=income(),tot=inc.a+inc.b,r={a:tot?inc.a/tot:.5,b:tot?inc.b/tot:.5},v=visible();
- const sh={a:0,b:0},pay={a:0,b:0},per={a:0,b:0},cat={},jc={a:0,b:0},pp={a:0,b:0};
+ const sh={a:0,b:0},pay={a:0,b:0},per={a:0,b:0},cat={},jc={a:0,b:0},jx={a:0,b:0},pp={a:0,b:0};
  v.forEach(i=>{const s=i.split||"prop";["a","b"].forEach(k=>{
    let x=s==="prop"?i.amount*r[k]:s==="half"?i.amount/2:s===k?i.amount:0;
-   if(s==="a"||s==="b")per[k]+=x;else{sh[k]+=x;if((i.payer||"j")==="j")jc[k]+=x;else pp[k]+=x}
+   if(s==="a"||s==="b")per[k]+=x;else{sh[k]+=x;const py=i.payer||"j";if(py==="j")jc[k]+=x;else if(py==="x")jx[k]+=x;else pp[k]+=x}
    (cat[i.cat||"Rachunki"]=cat[i.cat||"Rachunki"]||{a:0,b:0})[k]+=x});
-  if((s==="prop"||s==="half")&&(i.payer||"j")!=="j")pay[i.payer]+=i.amount});
+  if((s==="prop"||s==="half")&&(i.payer||"j")!=="j"&&i.payer!=="x")pay[i.payer]+=i.amount});
  const free={a:inc.a-sh.a-per.a,b:inc.b-sh.b-per.b},reimb=pp.a-pay.a,eq=(free.a-free.b)/2;
- return{inc,r,sh,pay,per,cat,free,reimb,eq,jc,net:reimb+eq}}
+ return{inc,r,sh,pay,per,cat,free,reimb,eq,jc,jx,net:reimb+eq}}
 function transfer(box,amt,txt){const c=el("div","box tr");c.append(el("b","",txt));c.append(el("div","mu",fmt(Math.abs(amt))));box.append(c)}
 function renderSum(){
  const S=$("ts");S.textContent="";const c=calc(),n=names;
@@ -112,23 +183,27 @@ function renderSum(){
  S.append(el("h2","","Kto komu przelewa"));
  const t=Math.abs(c.reimb)>=.005,e=Math.abs(c.eq)>=.005;
  ["a","b"].forEach(k=>{if(c.jc[k]>=.005)transfer(S,c.jc[k],n[k]+" → Wspólne ING: wpłata na wspólne rachunki")});
- if(!t&&!e&&c.jc.a<.005&&c.jc.b<.005)S.append(el("p","mu","Nic do przelania w tym miesiącu."));
+ ["a","b"].forEach(k=>{if(c.jx[k]>=.005)transfer(S,c.jx[k],n[k]+" → Wspólne XTB: wpłata")});
+ if(!t&&!e&&c.jc.a<.005&&c.jc.b<.005&&c.jx.a<.005&&c.jx.b<.005)S.append(el("p","mu","Nic do przelania w tym miesiącu."));
  if(t)transfer(S,c.reimb,(c.reimb>0?n.a+" → "+n.b:n.b+" → "+n.a)+": zwrot za rachunki zapłacone z własnego konta");
  if(e)transfer(S,c.eq,(c.eq>0?n.a+" → "+n.b:n.b+" → "+n.a)+": wyrównanie na własne wydatki");
  if(t&&e){const sum=el("div","mu","Razem w jednym przelewie: "+(c.net>0?n.a+" → "+n.b:n.b+" → "+n.a)+" "+fmt(Math.abs(c.net)));S.append(sum)}
  S.append(el("h2","","Oszczędności"));
  const sb=el("div","box"),ot={},tt={};let all=0;
+ const cur=new Date().toISOString().slice(0,7);
+ if(accts.length&&!hist[cur]){const wb=el("div");wb.style.cssText="border:1px solid var(--wa);border-radius:10px;padding:8px;margin-bottom:10px";wb.append(el("b","","Wymagana aktualizacja sald za "+mlong(cur)),el("div","mu","Zaktualizuj salda, aby zapisać miesięczną historię."));
+  const wbt=el("button","p","Aktualizuj teraz");wbt.style.marginTop="6px";wbt.onclick=()=>{ym=cur;render();openUpd()};wb.append(wbt);sb.append(wb)}
  accts.forEach(x=>{const b=+x.balance||0;ot[x.owner]=(ot[x.owner]||0)+b;tt[x.type]=(tt[x.type]||0)+b;all+=b});
  if(!accts.length)sb.append(el("div","mu","Dodaj konta IKE, IKZE i oszczędnościowe, aby zobaczyć sumę."));
  accts.slice().sort((x,y)=>(x.owner+x.type+x.name).localeCompare(y.owner+y.type+y.name)).forEach(x=>{
-  const r=el("div","row"),l=el("div");l.append(el("b","",x.name),el("div","mu",x.type+" · "+pn(x.owner)+(x.upd?" · stan z "+x.upd:"")));
+  const r=el("div","row"),l=el("div");l.append(el("b","",x.name),el("div","mu",x.type+" · "+po(x.owner)+(x.upd?" · stan z "+x.upd:"")));
   const rt=el("div");rt.style.textAlign="right";rt.append(el("b","",fmt(+x.balance||0)));const eb=el("button","","Edytuj");eb.style.display="block";eb.style.marginTop="4px";eb.onclick=()=>openAcc(x);rt.append(eb);
   r.append(l,rt);r.style.marginBottom="10px";sb.append(r)});
  if(accts.length){const tb=el("div");tb.style.cssText="border-top:1px solid var(--bd);padding-top:8px;margin-bottom:10px";
   tb.append(el("span","mu","Razem oszczędności"),el("b","big",fmt(all)));
-  ["a","b","j"].filter(k=>ot[k]!==undefined).forEach(k=>tb.append(el("div","mu",pn(k)+": "+fmt(ot[k]))));
+  ["a","b","j"].filter(k=>ot[k]!==undefined).forEach(k=>tb.append(el("div","mu",po(k)+": "+fmt(ot[k]))));
   Object.keys(tt).forEach(k=>tb.append(el("div","mu",k+": "+fmt(tt[k]))));sb.append(tb)}
- const nb=el("button","","+ Dodaj konto");nb.onclick=()=>openAcc(null);sb.append(nb);S.append(sb);
+ const nb=el("button","","+ Dodaj konto");nb.onclick=()=>openAcc(null);const ub=el("button","p","Aktualizuj salda ("+mlong(ym)+")");ub.style.marginLeft="8px";ub.onclick=openUpd;sb.append(nb,ub);S.append(sb);
  S.append(el("h2","","Kredyt hipoteczny"));
  const mb=el("div","box"),M=mort;
  if(!M||(!M.capital&&!M.pmt))mb.append(el("div","mu","Uzupełnij dane kredytu."));
@@ -137,11 +212,24 @@ function renderSum(){
   const rem=+M.rem||0,d=new Date();d.setDate(1);d.setMonth(d.getMonth()+rem);
   mb.append(el("div","mu","≈ "+Math.floor(rem/12)+" lat "+rem%12+" mies. do końca, szacunkowo "+MN[d.getMonth()]+" "+d.getFullYear()));
   mb.append(el("div","mu","Orientacyjnie do zapłaty łącznie (rata × liczba rat): "+fmt((+M.pmt||0)*rem)))}
- const mbt=el("button","","Edytuj dane kredytu");mbt.style.marginTop="8px";mbt.onclick=openMort;mb.append(mbt);S.append(mb);
+ const mbt=el("button","","Edytuj dane kredytu");mbt.style.marginTop="8px";mbt.onclick=openMort;mb.append(mbt);
+ if(M&&+M.capital>0&&+M.rem>0){const ob=el("div");ob.style.cssText="border-top:1px solid var(--bd);margin-top:10px;padding-top:8px";ob.append(el("b","","Nadpłata kredytu"));
+  const day=new Date().getDate(),ok=day>=NADPLATA_OD,oi=el("input"),res=el("div");
+  oi.id="ovp";oi.type="number";oi.step="0.01";oi.min="0";oi.inputMode="decimal";oi.placeholder="Kwota nadpłaty (zł)";oi.value=ov;oi.disabled=!ok;ob.append(oi);
+  if(!ok)ob.append(el("div","mu","Pole odblokuje się od "+NADPLATA_OD+". dnia miesiąca (dziś jest "+day+".)."));
+  ob.append(res);oi.oninput=()=>{ov=oi.value;ovCalc(M,parseFloat(ov),res)};ovCalc(M,parseFloat(ov),res);mb.append(ob)}
+ S.append(mb);
  S.append(el("h2","","Według kategorii"));
  const tb=el("table"),hd=el("tr");["Kategoria",n.a,n.b].forEach(x=>hd.append(el("th","",x)));tb.append(hd);
  CATS.filter(k=>c.cat[k]).forEach(k=>{const r=el("tr");r.append(el("td","",k),el("td","",fmt(c.cat[k].a)),el("td","",fmt(c.cat[k].b)));tb.append(r)});
- const bx=el("div","box");bx.append(tb);S.append(bx)}
+ const bx=el("div","box");bx.append(tb);S.append(bx);
+ S.append(el("h2","","Podział kosztów — "+mlong(ym)));
+ const pc=el("div","box");pc.append(pie(CATS.map(k=>({label:k,value:c.cat[k]?c.cat[k].a+c.cat[k].b:0})).filter(d=>d.value>0)));S.append(pc);
+ S.append(el("h2","","Kto ile ponosi kosztów"));
+ const pw=el("div","box");pw.append(pie([{label:n.a,value:c.sh.a+c.per.a},{label:n.b,value:c.sh.b+c.per.b}].filter(d=>d.value>0)));S.append(pw);
+ S.append(el("h2","","Koszty w ostatnich 6 miesiącach"));
+ const mons=[];for(let k=5;k>=0;k--)mons.push(addM(ym,-k));
+ const bb=el("div","box");bb.append(barChart(mons.map(ml),[{label:"Koszty razem",color:COL[0],values:mons.map(m=>items.filter(i=>!i.month||i.month===m).reduce((s,i)=>s+i.amount,0))}]));S.append(bb)}
 function renderList(){
  const v=visible(),L=$("list");L.textContent="";
  if(!v.length)L.append(el("p","mu","Brak wydatków w tym miesiącu. Dodaj pierwszy."));
@@ -161,10 +249,10 @@ function renderInc(){const inc=income(),own=incs[ym];
  $("inote").textContent=own?"Dochody zapisane dla tego miesiąca.":inc.from?"Użyto kwot z miesiąca "+inc.from+" — zapisz, aby ustawić dla tego miesiąca.":"Brak zapisanych dochodów."}
 function render(){
  const[y,m]=ym.split("-").map(Number);$("mo").textContent=MN[m-1]+" "+y;
- $("ts").classList.toggle("hide",tab!=="s");$("te").classList.toggle("hide",tab!=="e");$("ti").classList.toggle("hide",tab!=="i");$("tf").classList.toggle("hide",tab!=="s");
+ $("ts").classList.toggle("hide",tab!=="s");$("te").classList.toggle("hide",tab!=="e");$("ti").classList.toggle("hide",tab!=="i");$("tf").classList.toggle("hide",tab!=="s");$("th").classList.toggle("hide",tab!=="h");
  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
- renderSum();renderList();if(!document.activeElement||!document.activeElement.closest("#iform"))renderInc()}
-function fillSel(){["fp","ao"].forEach(id=>{const s=$(id),v=s.value;s.textContent="";["a","b","j"].forEach(k=>{const o=el("option","",pn(k));o.value=k;s.append(o)});s.value=v||(id==="fp"?"j":"a")});
+ if(!(document.activeElement&&document.activeElement.id==="ovp"))renderSum();renderList();renderHist();if(!document.activeElement||!document.activeElement.closest("#iform"))renderInc()}
+function fillSel(){["fp","ao"].forEach(id=>{const s=$(id),v=s.value;s.textContent="";(id==="fp"?["a","b","j","x"]:["a","b","j"]).forEach(k=>{const o=el("option","",id==="fp"?pn(k):po(k));o.value=k;s.append(o)});s.value=v||(id==="fp"?"j":"a")});
  const q=$("fs"),v=q.value;q.textContent="";[["prop","Proporcjonalnie do zarobków"],["half","Pół na pół"],["a","Tylko "+names.a],["b","Tylko "+names.b]].forEach(([x,t])=>{const o=el("option","",t);o.value=x;q.append(o)});q.value=v||"prop"}
 function openForm(i){editId=i?i.id:null;$("f").classList.remove("hide");
  $("fn").value=i?i.name:"";$("fa").value=i?i.amount:"";$("fk").value=i?i.cat||"Rachunki":"Rachunki";$("fs").value=i?i.split||"prop":"prop";$("fp").value=i?i.payer||"j":"j";
@@ -222,6 +310,7 @@ const tm=setTimeout(()=>{$("st").textContent="Brak połączenia z bazą — dane
  if(!db){clearTimeout(tm);return}
  const er=e=>{$("st").textContent="Błąd bazy: "+(e.message||e.code)};
  db.collection("accounts").onSnapshot(s=>{accts=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},er);
+ db.collection("history").onSnapshot(s=>{hist={};s.docs.forEach(d=>{hist[d.id]=d.data()});render()},er);
  db.doc("meta/mortgage").onSnapshot(s=>{mort=s.exists?s.data():null;render()},er);
  db.collection("expenses").onSnapshot(s=>{clearTimeout(tm);$("st").textContent="";items=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()},er);
  db.collection("income").onSnapshot(s=>{incs={};s.docs.forEach(d=>{incs[d.id]=d.data()});render()},er);
