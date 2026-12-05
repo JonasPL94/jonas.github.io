@@ -1,6 +1,6 @@
 // Wklej tutaj konfigurację Firebase (patrz README.md), aby dane synchronizowały się między telefonami.
 // Dopóki jest null, aplikacja działa lokalnie (dane tylko w tej przeglądarce).
-window.FIREBASE_CONFIG = 
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAvhKNk6tJfkwkav-3CTfqrIFB58yOdKkc",
   authDomain: "miskowe-wydatki.firebaseapp.com",
   projectId: "miskowe-wydatki",
